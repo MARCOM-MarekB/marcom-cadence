@@ -13,12 +13,12 @@ const LINE_RIGHT_X = 298;
  */
 const FIGURE_POINTS = {
   neck: { x: 190, y: 159, labelY: 130, side: "right" },
-  bicepsFlexed: { x: 138, y: 212, labelY: 176, side: "left" },
-  chest: { x: 193, y: 184, labelY: 236, side: "left" },
+  bicepsFlexed: { x: 138, y: 212, labelY: 222, side: "left" },
+  chest: { x: 193, y: 184, labelY: 290, side: "left" },
   bicepsRelaxed: { x: 247, y: 205, labelY: 190, side: "right" },
   waist: { x: 188, y: 240, labelY: 250, side: "right" },
-  hips: { x: 188, y: 272, labelY: 300, side: "left" },
-  thigh: { x: 155, y: 322, labelY: 356, side: "left" },
+  hips: { x: 188, y: 272, labelY: 330, side: "left" },
+  thigh: { x: 155, y: 322, labelY: 372, side: "left" },
   calf: { x: 240, y: 380, labelY: 396, side: "right" },
 };
 
@@ -145,7 +145,7 @@ function renderFields(entries) {
     input.min = "0";
     input.placeholder = summary ? formatNumber(summary.latest) : "";
 
-    const label = createElement("label", "measure-field");
+    const label = createElement("label", measure.side ? `measure-field is-${measure.side}` : "measure-field");
     label.htmlFor = input.id;
     label.append(createElement("span", "measure-name", `${measureName(measure)} (${measure.unit})`), input);
     return label;

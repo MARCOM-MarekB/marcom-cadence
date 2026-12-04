@@ -481,6 +481,15 @@ h2 {
   min-width: 0;
 }
 
+/* Left and right side of one limb share a row: left in the first column, right in the second. */
+.measure-field.is-left {
+  grid-column: 1;
+}
+
+.measure-field.is-right {
+  grid-column: 2;
+}
+
 .measure-name {
   color: var(--muted);
   font-size: 13px;
