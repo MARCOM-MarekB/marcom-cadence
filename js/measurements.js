@@ -5,16 +5,24 @@ const TABLE = "measurements";
 /** Browser storage key used before measurements moved to Supabase. */
 const LEGACY_STORAGE_KEY = "cadence.measurements";
 
-/** Tracked body measurements. Each key resolves to `measure.<key>` in the language files and is a key of the row content. */
+/**
+ * Tracked body measurements. `key` is the key of the row content, `part` resolves to `measure.<part>` in the language files,
+ * and `side` (left or right) to `measure.side.<side>` for limbs measured on both sides.
+ */
 export const MEASURES = [
-  { key: "weight", unit: "kg" },
-  { key: "neck", unit: "cm" },
-  { key: "chest", unit: "cm" },
-  { key: "biceps", unit: "cm" },
-  { key: "waist", unit: "cm" },
-  { key: "hips", unit: "cm" },
-  { key: "thigh", unit: "cm" },
-  { key: "calf", unit: "cm" },
+  { key: "weight", part: "weight", unit: "kg" },
+  { key: "neck", part: "neck", unit: "cm" },
+  { key: "chest", part: "chest", unit: "cm" },
+  { key: "bicepsRelaxedLeft", part: "bicepsRelaxed", side: "left", unit: "cm" },
+  { key: "bicepsRelaxedRight", part: "bicepsRelaxed", side: "right", unit: "cm" },
+  { key: "bicepsFlexedLeft", part: "bicepsFlexed", side: "left", unit: "cm" },
+  { key: "bicepsFlexedRight", part: "bicepsFlexed", side: "right", unit: "cm" },
+  { key: "waist", part: "waist", unit: "cm" },
+  { key: "hips", part: "hips", unit: "cm" },
+  { key: "thighLeft", part: "thigh", side: "left", unit: "cm" },
+  { key: "thighRight", part: "thigh", side: "right", unit: "cm" },
+  { key: "calfLeft", part: "calf", side: "left", unit: "cm" },
+  { key: "calfRight", part: "calf", side: "right", unit: "cm" },
 ];
 
 /**

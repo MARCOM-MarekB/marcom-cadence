@@ -75,15 +75,14 @@
 <h2 id="database-changes">Zmiany w bazie</h2>
 <p>Wszystkie tabele są w schemacie <code>marcom_cadence</code>. Zmiany schematu to pliki SQL w <code>supabase/migrations/</code>, nazwane <code>&lt;znacznik czasu&gt;_&lt;opis&gt;.sql</code>, tak jak nazywa je Supabase CLI.</p>
 <p>Uruchamia je <strong>integracja Supabase z GitHubem</strong>: projekt jest połączony z repozytorium <code>MARCOM-MarekB/marcom-cadence</code>, z katalogiem roboczym <code>.</code> (folder, w którym leży <code>supabase/</code>) i gałęzią produkcyjną <code>main</code>. Działa na planie Free; osobne gałęzie bazy dla pull requestów wymagałyby planu Pro i nie są używane. Przy każdym pushu do <code>main</code> Supabase uruchamia pliki migracji, których jeszcze nie uruchomił, w kolejności nazw, i zapisuje je w <code>supabase_migrations.schema_migrations</code>. To odpowiednik <code>dotnet ef database update</code> w pipeline wdrożeniowym. Zastosowane migracje i przebiegi integracji widać w panelu.</p>
-<p>Zastosowanego pliku nie zmienia się; późniejsza zmiana to nowy plik z późniejszym znacznikiem czasu. Zastosowane migracje są w panelu w sekcji <strong>Database</strong>, <strong>Migrations</strong>.</p>
+<p>Migracje zmieniają tylko strukturę, nigdy danych. Zmiany danych, np. przepisanie <code>content</code> po zmianie jego kształtu, uruchamia się ręcznie w SQL Editor. Zastosowanego pliku nie zmienia się; późniejsza zmiana to nowy plik z późniejszym znacznikiem czasu. Zastosowane migracje są w panelu w sekcji <strong>Database</strong>, <strong>Migrations</strong>.</p>
 <div class="table-wrap"><table>
 <thead><tr><th>Migracja</th><th>Zawartość</th></tr></thead>
 <tbody>
 <tr><td><code>20261108000000_create_measurements.sql</code></td><td>Schemat <code>marcom_cadence</code> z uprawnieniem usage dla <code>authenticated</code> i pierwsza tabela <code>measurements</code> z kolumną na każdą wartość</td></tr>
 <tr><td><code>20261109000000_json_content_tables.sql</code></td><td>Zastępuje <code>measurements</code> wersją z <code>content</code> i tworzy <code>exercises</code> oraz <code>workouts</code></td></tr>
 <tr><td><code>20261110000000_create_training_schedules.sql</code></td><td>Tworzy <code>training_schedules</code></td></tr>
-<tr><td><code>20261111000000_create_diets.sql</code></td><td>Tworzy <code>diets</code></td></tr>
-</tbody>
+<tr><td><code>20261111000000_create_diets.sql</code></td><td>Tworzy <code>diets</code></td></tr></tbody>
 </table></div>
 <h2 id="table-shape">Kształt tabel</h2>
 <p>Każda tabela ma <code>id</code>, <code>user_id</code>, jawne kolumny tylko dla tego, po czym się filtruje, sortuje albo co musi być unikalne, a resztę rekordu w kolumnie <code>content</code> typu <code>jsonb</code>. To ten sam kształt co tabele JSON w marcom-infrastructure, z tą samą regułą, które pola dostają kolumnę:</p>
@@ -101,7 +100,7 @@
 <div class="table-wrap"><table>
 <thead><tr><th>Tabela</th><th>Kolumny poza <code>id</code> i <code>user_id</code></th><th><code>content</code></th></tr></thead>
 <tbody>
-<tr><td><code>marcom_cadence.measurements</code></td><td><code>measured_on</code>, <code>measured_at</code> (unikalne dla użytkownika, daty i godziny)</td><td>Wartości według klucza pomiaru, np. <code>{&quot;weight&quot;: 78, &quot;waist&quot;: 100}</code></td></tr>
+<tr><td><code>marcom_cadence.measurements</code></td><td><code>measured_on</code>, <code>measured_at</code> (unikalne dla użytkownika, daty i godziny)</td><td>Wartości według klucza pomiaru, np. <code>{&quot;weight&quot;: 78, &quot;waist&quot;: 100, &quot;thighLeft&quot;: 58}</code>: <code>weight</code>, <code>neck</code>, <code>chest</code>, <code>waist</code>, <code>hips</code>, a z przyrostkiem <code>Left</code> lub <code>Right</code> <code>bicepsRelaxed</code>, <code>bicepsFlexed</code>, <code>thigh</code> i <code>calf</code></td></tr>
 <tr><td><code>marcom_cadence.exercises</code></td><td>-</td><td><code>name</code> i <code>notes</code> w każdym języku, <code>metric</code> (<code>reps</code>, <code>weight</code>, <code>bodyweight</code> albo <code>hold</code>), <code>perSide</code>, <code>archived</code>, <code>progressions</code> jako <code>[{id, name, archived}]</code> z nazwą w każdym języku</td></tr>
 <tr><td><code>marcom_cadence.workouts</code></td><td><code>started_at</code>, z indeksem razem z <code>user_id</code> dla listy od najnowszego</td><td><code>durationMin</code>, <code>notes</code>, <code>items</code> jako <code>[{exerciseId, notes, sets}]</code>, gdzie seria ma tylko pola z wartością: <code>progressionId</code>, <code>reps</code> (na stronę, gdy ćwiczenie liczy na stronę), <code>weightKg</code>, <code>addedKg</code>, <code>band</code>, <code>holdS</code> i <code>isMax</code>; indeks GIN na <code>content</code> znajduje treningi z danym ćwiczeniem</td></tr>
 <tr><td><code>marcom_cadence.diets</code></td><td><code>valid_from</code> (unikalne dla użytkownika)</td><td>Cała dieta w kształcie pliku diety bez <code>format</code> i <code>version</code>; zob. <a href="overview_pl.html">Przegląd</a></td></tr>

@@ -52,7 +52,7 @@ All tables live in the `marcom_cadence` schema. Schema changes are SQL files in 
 
 The **Supabase GitHub integration** applies them: the project is connected to the `MARCOM-MarekB/marcom-cadence` repository with working directory `.` (the folder that contains `supabase/`) and production branch `main`. It runs on the Free plan; preview branches per pull request would need the Pro plan and are not used. On every push to `main`, Supabase runs the migration files it has not run yet, in name order, and records them in `supabase_migrations.schema_migrations`. This is the equivalent of `dotnet ef database update` in a deployment pipeline. Applied migrations and integration runs are visible in the dashboard.
 
-An applied file is never edited; a later change is a new file with a later timestamp. Applied migrations are listed in the dashboard under **Database**, **Migrations**.
+Migrations change only the structure, never data. Data changes, such as rewriting `content` after its shape changes, are run by hand in the SQL Editor. An applied file is never edited; a later change is a new file with a later timestamp. Applied migrations are listed in the dashboard under **Database**, **Migrations**.
 
 | Migration | Contents |
 |---|---|
@@ -60,7 +60,6 @@ An applied file is never edited; a later change is a new file with a later times
 | `20261109000000_json_content_tables.sql` | Replaces `measurements` with the content shape, and creates `exercises` and `workouts` |
 | `20261110000000_create_training_schedules.sql` | Creates `training_schedules` |
 | `20261111000000_create_diets.sql` | Creates `diets` |
-
 ## Table shape
 
 Every table has `id`, `user_id`, explicit columns only for what is filtered, sorted or kept unique, and the rest of the record in a `content` column of type `jsonb`. It is the same shape as the JSON tables in marcom-infrastructure, with the same rule for which fields get a column:
@@ -83,7 +82,7 @@ All tables have `user_id` set to the signed-in user, an owner-only policy, and a
 
 | Table | Columns besides `id` and `user_id` | `content` |
 |---|---|---|
-| `marcom_cadence.measurements` | `measured_on`, `measured_at` (unique per user, date and time) | Values by measurement key, such as `{"weight": 78, "waist": 100}` |
+| `marcom_cadence.measurements` | `measured_on`, `measured_at` (unique per user, date and time) | Values by measurement key, such as `{"weight": 78, "waist": 100, "thighLeft": 58}`: `weight`, `neck`, `chest`, `waist`, `hips`, and with a `Left` or `Right` suffix `bicepsRelaxed`, `bicepsFlexed`, `thigh` and `calf` |
 | `marcom_cadence.exercises` | - | `name` and `notes` in every language, `metric` (`reps`, `weight`, `bodyweight` or `hold`), `perSide`, `archived`, `progressions` as `[{id, name, archived}]` with the name in every language |
 | `marcom_cadence.workouts` | `started_at`, indexed with `user_id` for the newest-first list | `durationMin`, `notes`, `items` as `[{exerciseId, notes, sets}]`, where a set holds only the fields with a value: `progressionId`, `reps` (per side when the exercise counts per side), `weightKg`, `addedKg`, `band`, `holdS` and `isMax`; a GIN index on `content` finds workouts that use an exercise |
 | `marcom_cadence.training_schedules` | `valid_from` (unique per user) | `sessions` as `[{day, start, durationMin}]`, where `day` 0 is Monday and `start` is `HH:MM` |

@@ -7,11 +7,15 @@ const LABEL_RIGHT_X = 356;
 const LINE_LEFT_X = 62;
 const LINE_RIGHT_X = 298;
 
-/** Measuring points on the figure: x and y of the point, and the height of its label. */
+/**
+ * Measuring points on the figure, one per measured part: x and y of the point, the height of its label and the side of the label.
+ * A part measured on both sides shows its values as left / right.
+ */
 const FIGURE_POINTS = {
   neck: { x: 190, y: 159, labelY: 130, side: "right" },
+  bicepsFlexed: { x: 138, y: 212, labelY: 176, side: "left" },
   chest: { x: 193, y: 184, labelY: 236, side: "left" },
-  biceps: { x: 247, y: 205, labelY: 190, side: "right" },
+  bicepsRelaxed: { x: 247, y: 205, labelY: 190, side: "right" },
   waist: { x: 188, y: 240, labelY: 250, side: "right" },
   hips: { x: 188, y: 272, labelY: 300, side: "left" },
   thigh: { x: 155, y: 322, labelY: 356, side: "left" },
@@ -67,6 +71,16 @@ function formatNumber(value) {
  */
 const pad = (value) => String(value).padStart(2, "0");
 
+/**
+ * Gives the display name of a measurement, with its side for limbs measured on both sides.
+ * @param {{part: string, side?: string}} measure The measurement.
+ * @returns {string} The name.
+ */
+function measureName(measure) {
+  const part = t(`measure.${measure.part}`);
+  return measure.side ? `${part} ${t(`measure.side.${measure.side}`)}` : part;
+}
+
 /** Moves the cursor to the field of a measurement. */
 function focusField(key) {
   document.getElementById(`measure-${key}`).focus();
@@ -74,18 +88,21 @@ function focusField(key) {
 
 /**
  * Creates one measuring point with its line and label.
- * @param {string} key Measurement key.
+ * @param {string} part Measured part.
  * @param {{x: number, y: number, labelY: number, side: string}} point Point position.
- * @param {string} unit Measurement unit.
- * @param {{latest: number} | null} summary The measurement summary.
+ * @param {Array<{key: string, unit: string}>} measures Measurements of the part, the left side first.
  * @returns {SVGGElement} The point.
  */
-function createFigurePoint(key, point, unit, summary) {
+function createFigurePoint(part, point, measures) {
   const isLeft = point.side === "left";
   const textX = isLeft ? LABEL_LEFT_X : LABEL_RIGHT_X;
   const anchor = isLeft ? "start" : "end";
-  const name = t(`measure.${key}`);
-  const value = summary ? `${formatNumber(summary.latest)} ${unit}` : "-";
+  const name = t(`measure.${part}`);
+  const summaries = measures.map((measure) => getSummary(entries, measure.key));
+  const key = measures[0].key;
+  const value = summaries.some((summary) => summary)
+    ? `${summaries.map((summary) => (summary ? formatNumber(summary.latest) : "-")).join(" / ")} ${measures[0].unit}`
+    : "-";
 
   const group = createSvgElement("g", { class: "figure-point", tabindex: 0, role: "button", "aria-label": `${name}: ${value}` });
   group.append(
@@ -108,11 +125,10 @@ function createFigurePoint(key, point, unit, summary) {
 }
 
 /** Renders the measuring points on the figure. */
-function renderFigure(entries) {
-  const unitOf = (key) => MEASURES.find((measure) => measure.key === key).unit;
+function renderFigure() {
   document.getElementById("figure-points").replaceChildren(
-    ...Object.entries(FIGURE_POINTS).map(([key, point]) =>
-      createFigurePoint(key, point, unitOf(key), getSummary(entries, key))),
+    ...Object.entries(FIGURE_POINTS).map(([part, point]) =>
+      createFigurePoint(part, point, MEASURES.filter((measure) => measure.part === part))),
   );
 }
 
@@ -131,7 +147,7 @@ function renderFields(entries) {
 
     const label = createElement("label", "measure-field");
     label.htmlFor = input.id;
-    label.append(createElement("span", "measure-name", `${t(`measure.${measure.key}`)} (${measure.unit})`), input);
+    label.append(createElement("span", "measure-name", `${measureName(measure)} (${measure.unit})`), input);
     return label;
   }));
 }
@@ -146,7 +162,7 @@ function renderChanges(entries) {
     const change = summary.sinceStart;
     const row = createElement("li", "measure-change");
     row.append(
-      createElement("span", "", t(`measure.${measure.key}`)),
+      createElement("span", "", measureName(measure)),
       createElement("strong", "", `${formatNumber(summary.latest)} ${measure.unit}`),
       createElement("span", "measure-delta", `${change > 0 ? "+" : ""}${formatNumber(change)} ${measure.unit}`),
     );
@@ -161,7 +177,7 @@ function renderHistory(entries) {
   document.getElementById("measure-history").replaceChildren(...[...entries].reverse().map((entry) => {
     const values = MEASURES
       .filter((measure) => entry.values[measure.key] !== undefined)
-      .map((measure) => `${t(`measure.${measure.key}`)} ${formatNumber(entry.values[measure.key])}`)
+      .map((measure) => `${measureName(measure)} ${formatNumber(entry.values[measure.key])}`)
       .join(", ");
 
     const remove = createElement("button", "control", t("measurements.delete"));
@@ -191,7 +207,7 @@ function renderHistory(entries) {
 
 /** Renders the whole Measurements view from the entries last read. */
 export function renderMeasurements() {
-  renderFigure(entries);
+  renderFigure();
   renderFields(entries);
   renderChanges(entries);
   renderHistory(entries);
