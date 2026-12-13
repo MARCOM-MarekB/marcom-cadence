@@ -189,17 +189,35 @@ function createElement(tag, className, text = "") {
 }
 
 /**
+ * Creates a fasting part of the bar with its start and end times.
+ * @param {number} start Start position of the part in hours.
+ * @param {number} end End position of the part in hours.
+ * @param {string} startLabel Time shown at the top, or an empty string.
+ * @param {string} endLabel Time shown at the bottom, or an empty string.
+ * @returns {HTMLDivElement} The positioned fasting part.
+ */
+function createFastPart(start, end, startLabel, endLabel) {
+  const part = createBarPart("bar-fast", start, end);
+  const label = createElement("span", "bar-fast-label");
+  label.append(createElement("span", "", startLabel), createElement("span", "", endLabel));
+  part.append(label);
+  return part;
+}
+
+/**
  * Creates the bar showing fasting periods and trainings for the whole week.
  * @returns {HTMLDivElement} The bar without the current time marker.
  */
 function createBar() {
   const bar = createElement("div", "bar");
   for (const fast of FASTS) {
+    const startLabel = formatClock(fast.start % 24);
+    const endLabel = formatClock(fast.end % 24);
     if (fast.start < fast.end) {
-      bar.append(createBarPart("bar-fast", fast.start, fast.end));
+      bar.append(createFastPart(fast.start, fast.end, startLabel, endLabel));
     } else {
-      bar.append(createBarPart("bar-fast", fast.start, HOURS_PER_WEEK));
-      bar.append(createBarPart("bar-fast", 0, fast.end));
+      bar.append(createFastPart(fast.start, HOURS_PER_WEEK, startLabel, ""));
+      bar.append(createFastPart(0, fast.end, "", endLabel));
     }
   }
   for (const training of TRAININGS) {

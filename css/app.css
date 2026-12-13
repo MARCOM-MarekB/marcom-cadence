@@ -999,6 +999,21 @@ h2 {
   background: var(--fast);
 }
 
+.bar-fast-label {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 5px 4px;
+  overflow: hidden;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
 .bar-training {
   z-index: 1;
   min-width: 5px;

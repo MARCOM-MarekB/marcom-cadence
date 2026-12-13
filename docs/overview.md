@@ -28,7 +28,7 @@ The app has a navigation menu with six views:
   - Under the tabs, **Export JSON** downloads the exercises, workouts and schedule versions as one file, and **Import JSON** writes such a file into the account after showing what it holds. Records with the same id, or schedules with the same start date, are replaced; everything else stays.
 - **Measurements:** a cartoon figure with measuring points and latest values, a form for saving measurements with date and time, changes since the first entry, and history. Measured are weight, neck, chest, waist and hips, and on the left and right side the biceps relaxed and flexed, the thigh and the calf; the form puts both sides of a limb in one row, and the figure shows them on one point as left / right. Measurements are saved in Supabase. Saving the same date and time again merges the values. Entries left in browser storage by the earlier browser-only version are moved to the account on start and then removed from the browser.
 
-The week timeline is one bar for the whole week. Dashed lines mark each midnight, and a line labelled Now marks the current day and time.
+The week timeline is one bar for the whole week. Each fast shows its start time at the top and its end time at the bottom; a fast that wraps past Sunday midnight shows the start on its Sunday part and the end on its Monday part. Dashed lines mark each midnight, and a line labelled Now marks the current day and time.
 
 The header also switches between light and dark mode and between English and Polish. Both choices are remembered in the browser. Without a saved choice, the app follows the system theme and the browser language.
 
