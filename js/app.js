@@ -11,7 +11,7 @@ import {
   getWeekTotals,
 } from "./diet.js";
 import { ensureSignedIn, initSignOut } from "./auth-view.js";
-import { applyTranslations, initI18n, localize, t, toggleLanguage } from "./i18n.js";
+import { applyTranslations, getLanguage, initI18n, localize, setLanguage, t } from "./i18n.js";
 import { initDietTransfer, loadDiet, renderDietSource } from "./diet-view.js";
 import { initDietEditor, openDietEditor, renderDietEditor } from "./diet-editor-view.js";
 import { initExercises, loadExercises, onExercisesChanged, renderExercises } from "./exercises-view.js";
@@ -32,7 +32,7 @@ import {
   hoursUntil,
   weekPosition,
 } from "./schedule.js";
-import { getTheme, toggleTheme } from "./theme.js";
+import { getTheme, setTheme } from "./theme.js";
 import { getPalette, setPalette } from "./palette.js";
 
 const REFRESH_INTERVAL_MS = 1000;
@@ -864,21 +864,31 @@ function renderNow() {
   renderNowMarkers(position, nextMeal?.position ?? null);
 }
 
-/** Updates the theme button to offer the other theme. */
-function renderThemeToggle() {
-  const isDark = getTheme() === "dark";
-  const button = document.getElementById("theme-toggle");
-  button.textContent = t(isDark ? "theme.toLight" : "theme.toDark");
-  button.setAttribute("aria-label", t(isDark ? "theme.toLightLabel" : "theme.toDarkLabel"));
-}
-
-/** Marks the colour set in use in the header and names each set in its tooltip. */
-function renderPalettePicker() {
-  const current = getPalette();
+/** Marks the theme, language and colour set in use in the settings menu. */
+function renderSettings() {
+  const theme = getTheme();
+  for (const button of document.querySelectorAll("[data-theme-option]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.themeOption === theme));
+  }
+  const language = getLanguage();
+  for (const button of document.querySelectorAll("[data-language-option]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.languageOption === language));
+  }
+  const palette = getPalette();
   for (const button of document.querySelectorAll(".palette-option")) {
-    button.setAttribute("aria-pressed", String(button.dataset.palette === current));
+    button.setAttribute("aria-pressed", String(button.dataset.palette === palette));
     button.title = button.getAttribute("aria-label") ?? "";
   }
+  document.getElementById("palette-name").textContent = t(`palette.${palette}`);
+}
+
+/**
+ * Opens or closes the settings menu in the header.
+ * @param {boolean} open Whether the menu should be open.
+ */
+function setSettingsOpen(open) {
+  document.getElementById("settings-menu").hidden = !open;
+  document.getElementById("settings-toggle").setAttribute("aria-expanded", String(open));
 }
 
 /** Renders everything that depends on the language. */
@@ -897,8 +907,7 @@ function renderTranslated() {
   renderTrainingSchedule();
   renderSetTimer();
   renderNow();
-  renderThemeToggle();
-  renderPalettePicker();
+  renderSettings();
 }
 
 /**
@@ -991,14 +1000,39 @@ window.addEventListener("hashchange", () => {
     loadMaxes().catch(() => {});
   }
 });
-document.getElementById("theme-toggle").addEventListener("click", () => {
-  toggleTheme();
-  renderThemeToggle();
+document.getElementById("settings-toggle").addEventListener("click", () => {
+  setSettingsOpen(document.getElementById("settings-menu").hidden);
 });
+// A click outside the menu or Escape closes it; choices inside it leave it open.
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".settings")) {
+    setSettingsOpen(false);
+  }
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !document.getElementById("settings-menu").hidden) {
+    setSettingsOpen(false);
+    document.getElementById("settings-toggle").focus();
+  }
+});
+for (const button of document.querySelectorAll("[data-theme-option]")) {
+  button.addEventListener("click", () => {
+    setTheme(button.dataset.themeOption);
+    renderSettings();
+  });
+}
+for (const button of document.querySelectorAll("[data-language-option]")) {
+  button.addEventListener("click", async () => {
+    if (button.dataset.languageOption !== getLanguage()) {
+      await setLanguage(button.dataset.languageOption);
+      renderTranslated();
+    }
+  });
+}
 for (const button of document.querySelectorAll(".palette-option")) {
   button.addEventListener("click", () => {
     setPalette(button.dataset.palette);
-    renderPalettePicker();
+    renderSettings();
   });
 }
 document.getElementById("timer-meal-card").addEventListener("click", openNextMeal);
@@ -1009,8 +1043,4 @@ document.getElementById("shopping-print").addEventListener("click", () => window
 for (const button of document.querySelectorAll("[data-hours-toggle]")) {
   button.addEventListener("click", toggleAllHours);
 }
-document.getElementById("language-toggle").addEventListener("click", async () => {
-  await toggleLanguage();
-  renderTranslated();
-});
 setInterval(renderNow, REFRESH_INTERVAL_MS);

@@ -51,11 +51,21 @@ export async function initI18n() {
   await loadLanguage(preferred);
 }
 
-/** Switches between the supported languages and saves the choice. */
-export async function toggleLanguage() {
-  const next = language === "en" ? "pl" : "en";
-  await loadLanguage(next);
-  storeLanguage(next);
+/**
+ * Returns the current interface language.
+ * @returns {string} One of LANGUAGES.
+ */
+export function getLanguage() {
+  return language;
+}
+
+/**
+ * Switches to a supported language and saves the choice.
+ * @param {string} value One of LANGUAGES.
+ */
+export async function setLanguage(value) {
+  await loadLanguage(value);
+  storeLanguage(value);
 }
 
 /**

@@ -12,12 +12,14 @@ export function getTheme() {
   return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-/** Switches to the other theme and saves the choice. */
-export function toggleTheme() {
-  const next = getTheme() === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = next;
+/**
+ * Shows a theme and saves the choice.
+ * @param {"light" | "dark"} theme The theme to show.
+ */
+export function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
   try {
-    localStorage.setItem(STORAGE_KEY, next);
+    localStorage.setItem(STORAGE_KEY, theme);
   } catch {
     // The choice still applies until the page is closed.
   }
