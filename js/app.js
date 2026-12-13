@@ -33,6 +33,7 @@ import {
   weekPosition,
 } from "./schedule.js";
 import { getTheme, toggleTheme } from "./theme.js";
+import { getPalette, setPalette } from "./palette.js";
 
 const REFRESH_INTERVAL_MS = 1000;
 const DEFAULT_VIEW = "today";
@@ -189,35 +190,60 @@ function createElement(tag, className, text = "") {
 }
 
 /**
- * Creates a fasting part of the bar with its start and end times.
+ * Creates a time label placed at a week position, above or below the bar.
+ * @param {string} className Element class names.
+ * @param {number} position Week position in hours.
+ * @param {string} text The time to show.
+ * @returns {HTMLSpanElement} The positioned label.
+ */
+function createBarTime(className, position, text) {
+  const label = createElement("span", `bar-time ${className}`, text);
+  const ratio = position / HOURS_PER_WEEK;
+  label.style.left = `${ratio * 100}%`;
+  // Near an end of the bar the label turns to the inside, so it does not stick out of the timeline.
+  label.classList.toggle("is-flipped", className === "bar-time-start" ? ratio > 0.95 : ratio < 0.05);
+  return label;
+}
+
+/**
+ * Formats a length in hours, such as "20,5 h".
+ * @param {number} hours The length.
+ * @returns {string} The formatted length.
+ */
+function formatHours(hours) {
+  return `${hours.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 1 })} h`;
+}
+
+/**
+ * Creates a fasting part of the bar, optionally with the length of the whole fast in its middle.
  * @param {number} start Start position of the part in hours.
  * @param {number} end End position of the part in hours.
- * @param {string} startLabel Time shown at the top, or an empty string.
- * @param {string} endLabel Time shown at the bottom, or an empty string.
+ * @param {string} lengthLabel Length of the fast, or an empty string.
  * @returns {HTMLDivElement} The positioned fasting part.
  */
-function createFastPart(start, end, startLabel, endLabel) {
+function createFastPart(start, end, lengthLabel) {
   const part = createBarPart("bar-fast", start, end);
-  const label = createElement("span", "bar-fast-label");
-  label.append(createElement("span", "", startLabel), createElement("span", "", endLabel));
-  part.append(label);
+  if (lengthLabel) {
+    part.append(createElement("span", "bar-fast-length", lengthLabel));
+  }
   return part;
 }
 
 /**
  * Creates the bar showing fasting periods and trainings for the whole week.
- * @returns {HTMLDivElement} The bar without the current time marker.
+ * @returns {HTMLDivElement} The bar without the time labels and the current time marker.
  */
 function createBar() {
   const bar = createElement("div", "bar");
   for (const fast of FASTS) {
-    const startLabel = formatClock(fast.start % 24);
-    const endLabel = formatClock(fast.end % 24);
+    const length = formatHours((fast.end - fast.start + HOURS_PER_WEEK) % HOURS_PER_WEEK);
     if (fast.start < fast.end) {
-      bar.append(createFastPart(fast.start, fast.end, startLabel, endLabel));
+      bar.append(createFastPart(fast.start, fast.end, length));
     } else {
-      bar.append(createFastPart(fast.start, HOURS_PER_WEEK, startLabel, ""));
-      bar.append(createFastPart(0, fast.end, "", endLabel));
+      // A fast that wraps past Sunday midnight shows its length on the longer of its two parts.
+      const endPartIsLonger = fast.end > HOURS_PER_WEEK - fast.start;
+      bar.append(createFastPart(fast.start, HOURS_PER_WEEK, endPartIsLonger ? "" : length));
+      bar.append(createFastPart(0, fast.end, endPartIsLonger ? length : ""));
     }
   }
   for (const training of TRAININGS) {
@@ -250,17 +276,21 @@ function createWeekTimeline() {
   labels.append(...t("days").map((name) => createElement("span", "", name)));
 
   const track = createElement("div", "bar-track");
-  track.append(
-    createElement("span", "now-label", t("now")),
-    createBar(),
-    createElement("div", "now-line"),
-  );
+  track.append(createBar());
+  for (const fast of FASTS) {
+    track.append(
+      createBarTime("bar-time-start", fast.start, formatClock(fast.start % 24)),
+      createBarTime("bar-time-end", fast.end, formatClock(fast.end % 24)),
+    );
+  }
+  track.append(createElement("div", "now-line"));
 
   const legend = createElement("div", "legend");
   legend.append(
     createLegendEntry("swatch-fast", "legend.fast"),
     createLegendEntry("swatch-eat", "legend.eat"),
     createLegendEntry("swatch-training", "legend.training"),
+    createLegendEntry("swatch-now", "now"),
   );
 
   const timeline = createElement("div", "week");
@@ -758,9 +788,6 @@ function renderNowMarkers(position, nextMealPosition) {
   for (const line of document.querySelectorAll(".now-line")) {
     line.style.left = `${percent}%`;
   }
-  for (const label of document.querySelectorAll(".now-label")) {
-    label.style.left = `clamp(24px, ${percent}%, calc(100% - 24px))`;
-  }
   for (const labels of document.querySelectorAll(".day-labels")) {
     [...labels.children].forEach((label, index) => label.classList.toggle("is-today", index === dayIndex));
   }
@@ -845,6 +872,15 @@ function renderThemeToggle() {
   button.setAttribute("aria-label", t(isDark ? "theme.toLightLabel" : "theme.toDarkLabel"));
 }
 
+/** Marks the colour set in use in the header and names each set in its tooltip. */
+function renderPalettePicker() {
+  const current = getPalette();
+  for (const button of document.querySelectorAll(".palette-option")) {
+    button.setAttribute("aria-pressed", String(button.dataset.palette === current));
+    button.title = button.getAttribute("aria-label") ?? "";
+  }
+}
+
 /** Renders everything that depends on the language. */
 function renderTranslated() {
   applyTranslations();
@@ -862,6 +898,7 @@ function renderTranslated() {
   renderSetTimer();
   renderNow();
   renderThemeToggle();
+  renderPalettePicker();
 }
 
 /**
@@ -958,6 +995,12 @@ document.getElementById("theme-toggle").addEventListener("click", () => {
   toggleTheme();
   renderThemeToggle();
 });
+for (const button of document.querySelectorAll(".palette-option")) {
+  button.addEventListener("click", () => {
+    setPalette(button.dataset.palette);
+    renderPalettePicker();
+  });
+}
 document.getElementById("timer-meal-card").addEventListener("click", openNextMeal);
 document.getElementById("shopping-copy").addEventListener("click", copyShoppingList);
 document.getElementById("shopping-check-all").addEventListener("click", () => setAllShoppingItems(true));

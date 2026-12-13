@@ -28,9 +28,9 @@ The app has a navigation menu with six views:
   - Under the tabs, **Export JSON** downloads the exercises, workouts and schedule versions as one file, and **Import JSON** writes such a file into the account after showing what it holds. Records with the same id, or schedules with the same start date, are replaced; everything else stays.
 - **Measurements:** a cartoon figure with measuring points and latest values, a form for saving measurements with date and time, changes since the first entry, and history. Measured are weight, neck, chest, waist and hips, and on the left and right side the biceps relaxed and flexed, the thigh and the calf; the form puts both sides of a limb in one row, and the figure shows them on one point as left / right. Measurements are saved in Supabase. Saving the same date and time again merges the values. Entries left in browser storage by the earlier browser-only version are moved to the account on start and then removed from the browser.
 
-The week timeline is one bar for the whole week. Each fast shows its start time at the top and its end time at the bottom; a fast that wraps past Sunday midnight shows the start on its Sunday part and the end on its Monday part. Dashed lines mark each midnight, and a line labelled Now marks the current day and time.
+The week timeline is one rounded bar for the whole week. Each fast shows its start time above the bar at its left edge, its end time below the bar at its right edge, and its length in the middle; near an end of the bar a time label turns to the inside. Trainings are rounded blocks inside the bar. Dashed lines mark each midnight and pass under the labels, and a line marks the current day and time; the legend names fast, eating, training and now.
 
-The header also switches between light and dark mode and between English and Polish. Both choices are remembered in the browser. Without a saved choice, the app follows the system theme and the browser language.
+The header also offers a colour set, switches between light and dark mode and between English and Polish. A colour set changes the fast, eating, training and now colours, which also colour the status, the navigation and the selected buttons; each set has a light and a dark variant, and its button shows its fast and eating colours as a split dot. The sets are the default colours, graphite and honey, espresso and peach, graphite and coral, and monochrome with orange. All three choices are remembered in the browser. Without a saved choice, the app uses the default colours and follows the system theme and the browser language.
 
 The diet in use is the latest version saved in the database that is not in the future. Until one is saved, or when the saved one cannot be read or has no fast or planned meal, the diet is empty: the Diet view says so, the status shows no diet, the countdowns show `-`, and the calendar and shopping list have no meals. A diet is added by importing a diet file or by building it in the diet editor. The diet holds the ingredients, the meals with values and recipes, the sweet treat, the fasting periods and the meals planned for each day; the fasting periods drive the status, countdowns and timelines.
 
@@ -70,7 +70,8 @@ The diet in use is the latest version saved in the database that is not in the f
 | `js/i18n.js` | Language loading, translation lookup, and user texts stored in every language |
 | `js/schedule.js` | Fasting periods and training sessions in use, and pure time calculations |
 | `js/theme.js` | Theme switching |
-| `js/theme-init.js` | Applies the saved theme before the page is drawn |
+| `js/theme-init.js` | Applies the saved theme and colour set before the page is drawn |
+| `js/palette.js` | Colour set switching |
 | `supabase/migrations/*.sql` | Database schema in Supabase, applied by the Supabase GitHub integration on push to `main`; see [Supabase](supabase.md) |
 | `.nojekyll` | Tells GitHub Pages to publish the files as they are |
 | `package.json` | `npm start` for local serving on port 3100; the app itself has no npm dependencies |
@@ -89,7 +90,7 @@ The diet in use is the latest version saved in the database that is not in the f
 
 ## Data and privacy
 
-The repository and the site are public. Only code and generic content belong here. Personal data, currently the measurements, the exercise catalog, the workouts, the training schedule and the saved diets, lives in Supabase behind login, with Row Level Security on every table; setup and rules are in [Supabase](supabase.md). Browser storage holds the login session, the theme, language and hour display choice, the set timer settings and the open Training tab.
+The repository and the site are public. Only code and generic content belong here. Personal data, currently the measurements, the exercise catalog, the workouts, the training schedule and the saved diets, lives in Supabase behind login, with Row Level Security on every table; setup and rules are in [Supabase](supabase.md). Browser storage holds the login session, the theme, colour set, language and hour display choice, the set timer settings and the open Training tab.
 
 ## Debugging
 

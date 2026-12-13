@@ -52,6 +52,150 @@
   color-scheme: dark;
 }
 
+/*
+ * Colour sets chosen in the header (data-palette on <html>, see palette.js). Each set has a light rule and a dark
+ * rule; the dark one is written twice, like the theme above, for a chosen dark theme and for the system one.
+ */
+:root[data-palette="honey"] {
+  --fast: #454a53;
+  --on-fast: #ffffff;
+  --eat: #f3d28a;
+  --on-eat: #4a3300;
+  --training: #d93a3f;
+  --training-text: #b3262b;
+  --on-training: #ffffff;
+  --now: #c2185b;
+}
+
+:root[data-palette="honey"][data-theme="dark"] {
+  --fast: #3a3f48;
+  --on-fast: #f1f1f1;
+  --eat: #c8922f;
+  --on-eat: #1f1400;
+  --training: #e5484d;
+  --training-text: #ff8a8d;
+  --on-training: #1b0505;
+  --now: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-palette="honey"]:not([data-theme="light"]) {
+    --fast: #3a3f48;
+    --on-fast: #f1f1f1;
+    --eat: #c8922f;
+    --on-eat: #1f1400;
+    --training: #e5484d;
+    --training-text: #ff8a8d;
+    --on-training: #1b0505;
+    --now: #ffffff;
+  }
+}
+
+:root[data-palette="espresso"] {
+  --fast: #6b4a3a;
+  --on-fast: #ffffff;
+  --eat: #f6c9a8;
+  --on-eat: #4a2a14;
+  --training: #e6a800;
+  --training-text: #8a6400;
+  --on-training: #1b1400;
+  --now: #b91c1c;
+}
+
+:root[data-palette="espresso"][data-theme="dark"] {
+  --fast: #4a3428;
+  --on-fast: #f5e6da;
+  --eat: #b97c58;
+  --on-eat: #1f1007;
+  --training: #ffd23f;
+  --training-text: #ffd23f;
+  --on-training: #1b1400;
+  --now: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-palette="espresso"]:not([data-theme="light"]) {
+    --fast: #4a3428;
+    --on-fast: #f5e6da;
+    --eat: #b97c58;
+    --on-eat: #1f1007;
+    --training: #ffd23f;
+    --training-text: #ffd23f;
+    --on-training: #1b1400;
+    --now: #ffffff;
+  }
+}
+
+:root[data-palette="coral"] {
+  --fast: #55555f;
+  --on-fast: #ffffff;
+  --eat: #ffb3a7;
+  --on-eat: #5a1a10;
+  --training: #f2b705;
+  --training-text: #8a6800;
+  --on-training: #1b1400;
+  --now: #be123c;
+}
+
+:root[data-palette="coral"][data-theme="dark"] {
+  --fast: #44444f;
+  --on-fast: #ffffff;
+  --eat: #d9604f;
+  --on-eat: #1f0905;
+  --training: #ffd166;
+  --training-text: #ffd166;
+  --on-training: #1b1400;
+  --now: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-palette="coral"]:not([data-theme="light"]) {
+    --fast: #44444f;
+    --on-fast: #ffffff;
+    --eat: #d9604f;
+    --on-eat: #1f0905;
+    --training: #ffd166;
+    --training-text: #ffd166;
+    --on-training: #1b1400;
+    --now: #ffffff;
+  }
+}
+
+:root[data-palette="mono"] {
+  --fast: #2f3238;
+  --on-fast: #ffffff;
+  --eat: #dfe2e6;
+  --on-eat: #1c2430;
+  --training: #ff6a00;
+  --training-text: #b34700;
+  --on-training: #1b0f07;
+  --now: #e11d48;
+}
+
+:root[data-palette="mono"][data-theme="dark"] {
+  --fast: #2a2d33;
+  --on-fast: #d0d4da;
+  --eat: #565b65;
+  --on-eat: #f1f3f5;
+  --training: #ff7a1a;
+  --training-text: #ffa461;
+  --on-training: #1b0f07;
+  --now: #ffd23f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-palette="mono"]:not([data-theme="light"]) {
+    --fast: #2a2d33;
+    --on-fast: #d0d4da;
+    --eat: #565b65;
+    --on-eat: #f1f3f5;
+    --training: #ff7a1a;
+    --training-text: #ffa461;
+    --on-training: #1b0f07;
+    --now: #ffd23f;
+  }
+}
+
 * {
   box-sizing: border-box;
 }
@@ -134,8 +278,72 @@ h2 {
 
 .controls {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   margin-left: auto;
+}
+
+.palette-picker {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.palette-option {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.palette-option:focus-visible {
+  outline-offset: -3px;
+}
+
+.palette-option[aria-pressed="true"] {
+  background: var(--line);
+  box-shadow: inset 0 3px 0 var(--fg);
+}
+
+/* Each dot shows its set's fast and eating colours (the dark-theme ones), whatever set is in use. */
+.palette-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, var(--dot-fast) 50%, var(--dot-eat) 50%);
+  box-shadow: 0 0 0 1px rgba(127, 127, 127, 0.45);
+}
+
+.palette-option[data-palette="default"] {
+  --dot-fast: #5365a6;
+  --dot-eat: #2f6146;
+}
+
+.palette-option[data-palette="honey"] {
+  --dot-fast: #3a3f48;
+  --dot-eat: #c8922f;
+}
+
+.palette-option[data-palette="espresso"] {
+  --dot-fast: #4a3428;
+  --dot-eat: #b97c58;
+}
+
+.palette-option[data-palette="coral"] {
+  --dot-fast: #44444f;
+  --dot-eat: #d9604f;
+}
+
+.palette-option[data-palette="mono"] {
+  --dot-fast: #2a2d33;
+  --dot-eat: #565b65;
 }
 
 .control {
@@ -954,38 +1162,57 @@ h2 {
 
 .bar-track {
   position: relative;
-  padding-top: 22px;
-  padding-bottom: 6px;
+  padding: 28px 0;
 }
 
-.now-label {
+/* Start of a fast above the bar, at its left edge; end below the bar, at its right edge. */
+.bar-time {
   position: absolute;
-  top: 0;
   z-index: 3;
-  transform: translateX(-50%);
-  color: var(--now);
-  font-size: 13px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--fast);
+  color: var(--on-fast);
+  font-size: 12px;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.bar-time-start {
+  top: 2px;
+}
+
+.bar-time-end {
+  bottom: 2px;
+  transform: translateX(-100%);
+}
+
+.bar-time-start.is-flipped {
+  transform: translateX(-100%);
+}
+
+.bar-time-end.is-flipped {
+  transform: none;
 }
 
 .now-line {
   position: absolute;
-  top: 18px;
-  bottom: 0;
-  z-index: 3;
-  width: 3px;
-  margin-left: -1.5px;
+  top: 22px;
+  bottom: 22px;
+  z-index: 4;
+  width: 4px;
+  margin-left: -2px;
   border-radius: 2px;
   background: var(--now);
-  box-shadow: 0 0 0 1px var(--bg);
+  box-shadow: 0 0 0 2px var(--bg);
 }
 
 .bar {
   position: relative;
-  height: 72px;
+  height: 48px;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--eat);
 }
 
@@ -996,27 +1223,33 @@ h2 {
 }
 
 .bar-fast {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 8px;
   background: var(--fast);
 }
 
-.bar-fast-label {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  height: 100%;
-  padding: 5px 4px;
-  overflow: hidden;
-  color: #ffffff;
+/* Drawn over the midnight line, which passes under it. */
+.bar-fast-length {
+  position: relative;
+  z-index: 3;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--fast);
+  color: var(--on-fast);
   font-size: 12px;
   font-weight: 600;
-  line-height: 1.2;
-  text-align: center;
   white-space: nowrap;
 }
 
 .bar-training {
+  top: 5px;
+  bottom: 5px;
   z-index: 1;
-  min-width: 5px;
+  min-width: 6px;
+  border-radius: 6px;
   background: var(--training);
 }
 
@@ -1058,6 +1291,12 @@ h2 {
 
 .swatch-training {
   background: var(--training);
+}
+
+.swatch-now {
+  width: 4px;
+  border-radius: 2px;
+  background: var(--now);
 }
 
 .periods {

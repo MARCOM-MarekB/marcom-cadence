@@ -8,6 +8,12 @@
   "theme.toLight": "Light",
   "theme.toDarkLabel": "Switch to dark mode",
   "theme.toLightLabel": "Switch to light mode",
+  "palette.label": "Colour set",
+  "palette.default": "Default colours",
+  "palette.honey": "Graphite and honey",
+  "palette.espresso": "Espresso and peach",
+  "palette.coral": "Graphite and coral",
+  "palette.mono": "Monochrome with orange",
   "language.switch": "PL",
   "language.switchLabel": "Zmień język na polski",
   "days": [

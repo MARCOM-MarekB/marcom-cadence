@@ -62,8 +62,8 @@
 </li>
 <li><strong>Pomiary:</strong> rysunkowa postać z punktami pomiarowymi i ostatnimi wartościami, formularz zapisu pomiarów z datą i godziną, zmiany od pierwszego wpisu i historia. Mierzone są waga, szyja, klatka, pas i biodra, a po lewej i prawej stronie biceps luźny i napięty, udo i łydka; formularz ma obie strony kończyny w jednym wierszu, a postać pokazuje je w jednym punkcie jako lewa / prawa. Pomiary są zapisywane w Supabase. Ponowny zapis tej samej daty i godziny łączy wartości. Wpisy pozostawione w pamięci przeglądarki przez wcześniejszą wersję działającą tylko w przeglądarce są przy starcie przenoszone na konto, a potem usuwane z przeglądarki.</li>
 </ul>
-<p>Oś tygodnia to jeden pasek na cały tydzień. Każdy post pokazuje godzinę początku na górze i godzinę końca na dole; post przechodzący przez północ z niedzieli na poniedziałek pokazuje początek na części niedzielnej, a koniec na poniedziałkowej. Przerywane linie oznaczają każdą północ, a kreska z napisem Teraz pokazuje bieżący dzień i godzinę.</p>
-<p>W nagłówku można też przełączać tryb jasny i ciemny oraz język angielski i polski. Oba wybory są zapamiętywane w przeglądarce. Bez zapisanego wyboru aplikacja używa motywu systemu i języka przeglądarki.</p>
+<p>Oś tygodnia to jeden zaokrąglony pasek na cały tydzień. Każdy post pokazuje godzinę początku nad paskiem przy swojej lewej krawędzi, godzinę końca pod paskiem przy prawej krawędzi i swoją długość pośrodku; przy końcu paska etykieta godziny odwraca się do środka. Treningi to zaokrąglone bloki w pasku. Przerywane linie oznaczają każdą północ i przechodzą pod etykietami, a kreska pokazuje bieżący dzień i godzinę; legenda opisuje post, jedzenie, trening i teraz.</p>
+<p>W nagłówku można też wybrać zestaw kolorów, przełączać tryb jasny i ciemny oraz język angielski i polski. Zestaw kolorów zmienia kolory postu, jedzenia, treningu i teraz, które barwią też status, nawigację i wybrane przyciski; każdy zestaw ma wariant jasny i ciemny, a jego przycisk pokazuje kolor postu i jedzenia jako przeciętą kropkę. Zestawy to kolory domyślne, grafit i miód, espresso i brzoskwinia, grafit i koral oraz monochrom z pomarańczem. Wszystkie trzy wybory są zapamiętywane w przeglądarce. Bez zapisanego wyboru aplikacja używa kolorów domyślnych, motywu systemu i języka przeglądarki.</p>
 <p>Obowiązuje ostatnia zapisana w bazie wersja diety, która nie jest w przyszłości. Dopóki żadna nie jest zapisana, albo gdy zapisanej nie da się odczytać lub nie ma postu czy zaplanowanego posiłku, dieta jest pusta: widok Dieta to pokazuje, status mówi o braku diety, odliczania pokazują <code>-</code>, a kalendarz i lista zakupów nie mają posiłków. Dietę dodaje się importem pliku diety albo w edytorze diety. Dieta zawiera składniki, potrawy z wartościami i przepisami, słodki dodatek, okresy postu i posiłki zaplanowane na każdy dzień; od okresów postu zależą status, odliczania i osie czasu.</p>
 <h2 id="structure">Struktura</h2>
 <div class="table-wrap"><table>
@@ -101,7 +101,8 @@
 <tr><td><code>js/i18n.js</code></td><td>Ładowanie języka, wyszukiwanie tłumaczeń i teksty użytkownika zapisane w każdym języku</td></tr>
 <tr><td><code>js/schedule.js</code></td><td>Okresy postu, obowiązujące treningi i czyste obliczenia czasu</td></tr>
 <tr><td><code>js/theme.js</code></td><td>Przełączanie motywu</td></tr>
-<tr><td><code>js/theme-init.js</code></td><td>Ustawia zapisany motyw przed narysowaniem strony</td></tr>
+<tr><td><code>js/theme-init.js</code></td><td>Ustawia zapisany motyw i zestaw kolorów przed narysowaniem strony</td></tr>
+<tr><td><code>js/palette.js</code></td><td>Przełączanie zestawu kolorów</td></tr>
 <tr><td><code>supabase/migrations/*.sql</code></td><td>Schemat bazy w Supabase, uruchamiany przez integrację Supabase z GitHubem przy pushu do <code>main</code>; zobacz <a href="supabase_pl.html">Supabase</a></td></tr>
 <tr><td><code>.nojekyll</code></td><td>Każe GitHub Pages publikować pliki bez przetwarzania</td></tr>
 <tr><td><code>package.json</code></td><td><code>npm start</code> do lokalnego uruchamiania na porcie 3100; sama aplikacja nie ma zależności npm</td></tr>
@@ -120,7 +121,7 @@
 <li>Biblioteka klienta Supabase (<code>supabase-js</code>) jest ładowana jako moduł z CDN jsDelivr z przypiętą wersją, więc nadal nie ma etapu budowania ani <code>node_modules</code>.</li>
 </ul>
 <h2 id="data-and-privacy">Dane i prywatność</h2>
-<p>Repozytorium i strona są publiczne. Trafiają tu tylko kod i ogólne treści. Dane osobiste, na razie pomiary, katalog ćwiczeń, treningi, harmonogram treningów i zapisane diety, są w Supabase za logowaniem, z Row Level Security na każdej tabeli; konfiguracja i zasady są w dokumencie <a href="supabase_pl.html">Supabase</a>. W pamięci przeglądarki są sesja logowania, motyw, język, sposób wyświetlania godzin, ustawienia timera serii i otwarta zakładka widoku Treningi.</p>
+<p>Repozytorium i strona są publiczne. Trafiają tu tylko kod i ogólne treści. Dane osobiste, na razie pomiary, katalog ćwiczeń, treningi, harmonogram treningów i zapisane diety, są w Supabase za logowaniem, z Row Level Security na każdej tabeli; konfiguracja i zasady są w dokumencie <a href="supabase_pl.html">Supabase</a>. W pamięci przeglądarki są sesja logowania, motyw, zestaw kolorów, język, sposób wyświetlania godzin, ustawienia timera serii i otwarta zakładka widoku Treningi.</p>
 <h2 id="debugging">Debugowanie</h2>
 <p><code>npm start</code> serwuje pliki źródłowe bez zmian, więc przeglądarka wykonuje dokładnie kod z repozytorium. Breakpointy można stawiać w narzędziach deweloperskich przeglądarki (F12, Sources) albo w VS Code, przez konfigurację uruchomienia typu <code>msedge</code> lub <code>chrome</code> wskazującą na <code>http://localhost:3100</code>, gdy działa <code>npm start</code>. Lokalne uruchomienie korzysta z tego samego projektu Supabase i tych samych danych co opublikowana strona.</p>
 <h2 id="running-and-deployment">Uruchamianie i wdrożenie</h2>

@@ -8,6 +8,12 @@
   "theme.toLight": "Jasny",
   "theme.toDarkLabel": "Przełącz na tryb ciemny",
   "theme.toLightLabel": "Przełącz na tryb jasny",
+  "palette.label": "Zestaw kolorów",
+  "palette.default": "Kolory domyślne",
+  "palette.honey": "Grafit i miód",
+  "palette.espresso": "Espresso i brzoskwinia",
+  "palette.coral": "Grafit i koral",
+  "palette.mono": "Monochrom z pomarańczem",
   "language.switch": "EN",
   "language.switchLabel": "Switch language to English",
   "days": [
