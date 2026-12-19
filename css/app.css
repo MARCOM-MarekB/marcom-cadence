@@ -1560,6 +1560,13 @@ h2 {
   font-size: 14px;
 }
 
+.meal-or {
+  display: block;
+  margin: 4px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
 .meal-sweet {
   display: block;
   color: var(--muted);
@@ -1585,6 +1592,26 @@ h2 {
   border-color: var(--fast);
   background: var(--fast);
   color: var(--on-fast);
+}
+
+.shopping-alternatives {
+  display: grid;
+  gap: 6px;
+}
+
+.shopping-alternatives-list {
+  display: grid;
+  gap: 8px;
+}
+
+.shopping-alternative {
+  display: grid;
+  gap: 4px;
+}
+
+.shopping-alternative-time {
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .shopping-list {

@@ -261,9 +261,13 @@ function weekTotals() {
  * @returns {string[]} Labels such as "Mon 12:00".
  */
 function plannedAt(mealId) {
-  return draft.days.flatMap((day, dayIndex) => day.meals
-    .filter((planned) => planned.mealId === mealId)
-    .map((planned) => `${t("days")[dayIndex]} ${planned.time}`));
+  return draft.days.flatMap((day, dayIndex) => day.meals.flatMap((planned) => {
+    const label = `${t("days")[dayIndex]} ${planned.time}`;
+    if (planned.mealId === mealId) {
+      return [label];
+    }
+    return planned.alternativeMealId === mealId ? [`${label} (${t("dietEditor.asAlternative")})`] : [];
+  }));
 }
 
 /**
@@ -342,14 +346,14 @@ function ingredientOptions() {
 }
 
 /**
- * Lists the meals that use an ingredient, also as a replacement.
+ * Lists the meals that use an ingredient, also as a replacement or as a spice.
  * @param {string} ingredientId Ingredient id.
  * @returns {string[]} Meal names.
  */
 function mealsUsing(ingredientId) {
   return draft.meals
     .filter((meal) => [...meal.ingredients, ...(meal.alternative?.ingredients ?? [])]
-      .some((entry) => entry.ingredientId === ingredientId))
+      .some((entry) => entry.ingredientId === ingredientId) || (meal.seasonings ?? []).includes(ingredientId))
     .map(nameOf);
 }
 
@@ -443,6 +447,42 @@ function createAmountList(amounts) {
 }
 
 /**
+ * Creates the editable list of spices and herbs of a meal. They have no amounts and go on the shopping list by name.
+ * @param {{seasonings?: string[]}} meal The meal, changed in place.
+ * @returns {HTMLElement[]} The list and its add button.
+ */
+function createSeasoningList(meal) {
+  meal.seasonings ??= [];
+  const options = ingredientOptions();
+  const list = createElement("ol", "set-list");
+  list.append(...meal.seasonings.map((ingredientId, index) => {
+    const row = createElement("li", "set-row");
+    row.append(
+      createField("dietEditor.ingredient", createSelect(options, ingredientId, (value) => {
+        meal.seasonings[index] = value;
+      }), "editor-wide"),
+      createRemoveButton("dietEditor.removeSeasoning", () => {
+        meal.seasonings.splice(index, 1);
+        markDirty();
+        renderTab();
+      }),
+    );
+    return row;
+  }));
+
+  const add = createButton("control progression-add", t("dietEditor.addSeasoning"), () => {
+    if (options.length === 0) {
+      setStatus("dietEditor.noIngredients");
+      return;
+    }
+    meal.seasonings.push((options.find((option) => !meal.seasonings.includes(option.value)) ?? options[0]).value);
+    markDirty();
+    renderTab();
+  });
+  return [list, add];
+}
+
+/**
  * Creates the editable list of preparation steps of a meal.
  * @param {{steps: Array<Record<string, string>>}} meal The meal, changed in place.
  * @returns {HTMLElement[]} The list and its add button.
@@ -504,6 +544,8 @@ function createMealForm(meal) {
     values,
     createTitle("dietEditor.mealIngredients"),
     ...createAmountList(meal.ingredients),
+    createTitle("dietEditor.seasonings"),
+    ...createSeasoningList(meal),
     createField("dietEditor.seasoning",
       createLocalizedInputs(meal, "seasoning", { maxLength: 300, labelKey: "dietEditor.seasoning" }), "editor-wide"),
     createTitle("dietEditor.steps"),
@@ -609,6 +651,7 @@ function createWeekTab() {
     fillFastWarnings(warnings);
   };
   const mealOptions = sortByName(draft.meals).map((meal) => ({ value: meal.id, label: nameOf(meal) }));
+  const alternativeOptions = [{ value: "", label: t("dietEditor.noAlternative") }, ...mealOptions];
 
   const list = createElement("ol", "set-list");
   list.append(...day.meals.map((planned, index) => {
@@ -632,7 +675,21 @@ function createWeekTab() {
       createField("dietEditor.time", createTimeInput(planned, "time", refresh)),
       createField("dietEditor.meal", createSelect(mealOptions, planned.mealId, (value) => {
         planned.mealId = value;
+        if (planned.alternativeMealId === value) {
+          delete planned.alternativeMealId;
+          renderTab();
+        }
         refresh();
+      }), "editor-wide"),
+      createField("dietEditor.alternativeMeal", createSelect(alternativeOptions, planned.alternativeMealId ?? "", (value) => {
+        if (value && value !== planned.mealId) {
+          planned.alternativeMealId = value;
+          return;
+        }
+        delete planned.alternativeMealId;
+        if (value) {
+          renderTab();
+        }
       }), "editor-wide"),
       sweetField,
       createRemoveButton("dietEditor.removePlannedMeal", () => {

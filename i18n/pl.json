@@ -159,7 +159,13 @@
   "dietEditor.amount": "Ilość",
   "dietEditor.addMealIngredient": "Dodaj składnik",
   "dietEditor.removeMealIngredient": "Usuń składnik z potrawy",
-  "dietEditor.seasoning": "Przyprawy i dodatki",
+  "dietEditor.seasonings": "Przyprawy i zioła (trafiają na listę zakupów)",
+  "dietEditor.addSeasoning": "Dodaj przyprawę lub zioło",
+  "dietEditor.removeSeasoning": "Usuń przyprawę lub zioło z potrawy",
+  "dietEditor.seasoning": "Inne uwagi o przyprawach i dodatkach",
+  "dietEditor.alternativeMeal": "Posiłek alternatywny",
+  "dietEditor.noAlternative": "Brak",
+  "dietEditor.asAlternative": "alternatywa",
   "dietEditor.steps": "Kroki przygotowania",
   "dietEditor.addStep": "Dodaj krok",
   "dietEditor.removeStep": "Usuń krok",
@@ -316,7 +322,7 @@
   "shopping.readyMadeBuy": "Kupuję gotowe",
   "shopping.readyMadeReplace": "Biorę zamienniki",
   "shopping.summary": "{from} do {to}: posiłków {meals}",
-  "shopping.spices": "Lista nie obejmuje przypraw, ziół i cytryny.",
+  "shopping.alternatives": "Posiłki z alternatywą",
   "shopping.layout": "Widok",
   "shopping.layout.grouped": "Według kategorii",
   "shopping.layout.flat": "Płaska lista",
@@ -342,6 +348,7 @@
   "category.vegetables": "Warzywa",
   "category.fruit": "Owoce",
   "category.grains": "Pieczywo i produkty zbożowe",
+  "category.spices": "Przyprawy i zioła",
   "category.other": "Pozostałe",
   "unit.pcs": "szt.",
   "unit.rolls": {
@@ -353,5 +360,6 @@
   "agenda.training": "Trening do {end}",
   "agenda.fastStart": "Początek postu",
   "agenda.fastEnd": "Koniec postu",
-  "diet.alternative": "Zamiennik gotowego dania"
+  "diet.alternative": "Zamiennik gotowego dania",
+  "diet.alternativeMeal": "lub"
 }

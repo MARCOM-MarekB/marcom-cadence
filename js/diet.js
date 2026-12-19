@@ -3,7 +3,7 @@ import { isLocalizedEmpty, toLocalized } from "./i18n.js";
 import { timeToHours } from "./dates.js";
 
 /** Shopping list categories in display order. Each key resolves to `category.<key>` in the language files. */
-export const CATEGORIES = ["dairy", "meatFish", "vegetables", "fruit", "grains", "other"];
+export const CATEGORIES = ["dairy", "meatFish", "vegetables", "fruit", "grains", "spices", "other"];
 
 /** Ingredient units. g and ml switch to kg and l for large amounts; pcs and rolls are counted. */
 export const UNITS = ["g", "ml", "pcs", "rolls"];
@@ -103,6 +103,11 @@ export function cleanDiet(content) {
       if (!isLocalizedEmpty(seasoning)) {
         result.seasoning = seasoning;
       }
+      const seasonings = [...new Set(Array.isArray(meal.seasonings) ? meal.seasonings : [])]
+        .filter((id) => seenIngredients.has(id));
+      if (seasonings.length > 0) {
+        result.seasonings = seasonings;
+      }
       if (meal.alternative && typeof meal.alternative === "object") {
         result.alternative = { ingredients: toAmounts(meal.alternative.ingredients), step: toLocalized(meal.alternative.step) };
       }
@@ -119,7 +124,14 @@ export function cleanDiet(content) {
       day,
       meals: (Array.isArray(stored?.meals) ? stored.meals : [])
         .filter((meal) => seenMeals.has(meal?.mealId) && TIME_PATTERN.test(meal?.time ?? ""))
-        .map((meal) => ({ time: meal.time, mealId: meal.mealId, ...(meal.sweet === true ? { sweet: true } : {}) }))
+        .map((meal) => ({
+          time: meal.time,
+          mealId: meal.mealId,
+          ...(seenMeals.has(meal.alternativeMealId) && meal.alternativeMealId !== meal.mealId
+            ? { alternativeMealId: meal.alternativeMealId }
+            : {}),
+          ...(meal.sweet === true ? { sweet: true } : {}),
+        }))
         .sort((a, b) => a.time.localeCompare(b.time)),
     };
   });
@@ -155,7 +167,12 @@ export function setDiet(content) {
     mealById: new Map(content.meals.map((meal) => [meal.id, meal])),
     treat: content.treat,
     days: content.days.map((day) => ({
-      meals: day.meals.map((meal) => ({ time: timeToHours(meal.time), mealId: meal.mealId, sweet: meal.sweet === true })),
+      meals: day.meals.map((meal) => ({
+        time: timeToHours(meal.time),
+        mealId: meal.mealId,
+        alternativeMealId: meal.alternativeMealId ?? null,
+        sweet: meal.sweet === true,
+      })),
     })),
   };
 }
@@ -189,7 +206,8 @@ export function getMeal(id) {
 /**
  * Returns the planned meals of one day.
  * @param {number} dayIndex Day of the week, where 0 is Monday.
- * @returns {Array<{time: number, mealId: string, sweet: boolean}>} Meals in time order; time is the hour of the day.
+ * @returns {Array<{time: number, mealId: string, alternativeMealId: string | null, sweet: boolean}>} Meals in time order;
+ * time is the hour of the day, and the alternative meal can be eaten instead of the planned one.
  */
 export function getDayMeals(dayIndex) {
   return diet.days[dayIndex].meals;
@@ -197,11 +215,18 @@ export function getDayMeals(dayIndex) {
 
 /**
  * Lists every planned meal with its position in the week.
- * @returns {Array<{mealId: string, position: number}>} All meals in chronological order.
+ * @returns {Array<{key: string, day: number, time: number, mealId: string, alternativeMealId: string | null, position: number}>}
+ * All meals in chronological order; the key identifies the planned meal.
  */
 function getWeekMeals() {
-  return diet.days.flatMap((day, dayIndex) =>
-    day.meals.map((meal) => ({ mealId: meal.mealId, position: dayIndex * 24 + meal.time })));
+  return diet.days.flatMap((day, dayIndex) => day.meals.map((meal) => ({
+    key: `${dayIndex}:${meal.time}:${meal.mealId}`,
+    day: dayIndex,
+    time: meal.time,
+    mealId: meal.mealId,
+    alternativeMealId: meal.alternativeMealId,
+    position: dayIndex * 24 + meal.time,
+  })));
 }
 
 /**
@@ -268,26 +293,51 @@ export function getWeekTotals() {
  * Adds up the ingredients of all meals planned in a period starting now.
  * @param {number} position Hours since Monday 00:00.
  * @param {number} days Length of the period in days.
- * @param {boolean} [useAlternatives] Whether to count replacements instead of ready-made meals.
- * @returns {{mealCount: number, amounts: Record<string, number>}} The number of meals and the total amount of each ingredient.
+ * @param {object} [options] What to count.
+ * @param {boolean} [options.useReplacements] Whether to count replacements instead of ready-made meals.
+ * @param {Set<string>} [options.chosenAlternatives] Keys of planned meals eaten as their alternative meal.
+ * @returns {{
+ *   mealCount: number,
+ *   amounts: Record<string, number>,
+ *   unmeasured: string[],
+ *   alternatives: Array<{key: string, day: number, time: number, mealId: string, alternativeMealId: string}>
+ * }} The number of meals, the total amount of each ingredient, the spices and herbs that have no amount
+ * (those no meal needs in an amount), and the planned meals of the period that have an alternative meal.
  */
-export function getShoppingList(position, days, useAlternatives = false) {
+export function getShoppingList(position, days, { useReplacements = false, chosenAlternatives = new Set() } = {}) {
   const hours = days * 24;
   const amounts = {};
+  const seasonings = new Set();
+  const alternatives = [];
   let mealCount = 0;
 
-  for (const meal of getWeekMeals()) {
-    const firstOccurrence = hoursUntil(position, meal.position) || HOURS_PER_WEEK;
+  for (const planned of getWeekMeals()) {
+    const firstOccurrence = hoursUntil(position, planned.position) || HOURS_PER_WEEK;
     const occurrences = Math.ceil((hours - firstOccurrence) / HOURS_PER_WEEK);
 
     if (occurrences > 0) {
+      if (planned.alternativeMealId) {
+        alternatives.push({
+          key: planned.key,
+          day: planned.day,
+          time: planned.time,
+          mealId: planned.mealId,
+          alternativeMealId: planned.alternativeMealId,
+        });
+      }
+      const eatenId = planned.alternativeMealId && chosenAlternatives.has(planned.key)
+        ? planned.alternativeMealId
+        : planned.mealId;
       mealCount += occurrences;
-      const { ingredients, alternative } = getMeal(meal.mealId);
-      for (const { ingredientId, amount } of (useAlternatives && alternative?.ingredients) || ingredients) {
+      const { ingredients, alternative, seasonings: mealSeasonings = [] } = getMeal(eatenId);
+      for (const { ingredientId, amount } of (useReplacements && alternative?.ingredients) || ingredients) {
         amounts[ingredientId] = (amounts[ingredientId] ?? 0) + amount * occurrences;
+      }
+      for (const id of mealSeasonings) {
+        seasonings.add(id);
       }
     }
   }
 
-  return { mealCount, amounts };
+  return { mealCount, amounts, unmeasured: [...seasonings].filter((id) => !amounts[id]), alternatives };
 }

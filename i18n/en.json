@@ -159,7 +159,13 @@
   "dietEditor.amount": "Amount",
   "dietEditor.addMealIngredient": "Add ingredient",
   "dietEditor.removeMealIngredient": "Remove ingredient from the meal",
-  "dietEditor.seasoning": "Spices and extras",
+  "dietEditor.seasonings": "Spices and herbs (listed in shopping)",
+  "dietEditor.addSeasoning": "Add spice or herb",
+  "dietEditor.removeSeasoning": "Remove spice or herb from the meal",
+  "dietEditor.seasoning": "Other notes on spices and extras",
+  "dietEditor.alternativeMeal": "Alternative meal",
+  "dietEditor.noAlternative": "None",
+  "dietEditor.asAlternative": "alternative",
   "dietEditor.steps": "Preparation steps",
   "dietEditor.addStep": "Add step",
   "dietEditor.removeStep": "Remove step",
@@ -316,7 +322,7 @@
   "shopping.readyMadeBuy": "I am buying them",
   "shopping.readyMadeReplace": "Use the replacements",
   "shopping.summary": "{from} to {to}: {meals} meals",
-  "shopping.spices": "Spices, herbs and lemon are not included.",
+  "shopping.alternatives": "Meals with an alternative",
   "shopping.layout": "Layout",
   "shopping.layout.grouped": "By category",
   "shopping.layout.flat": "Flat list",
@@ -342,6 +348,7 @@
   "category.vegetables": "Vegetables",
   "category.fruit": "Fruit",
   "category.grains": "Bread and grains",
+  "category.spices": "Spices and herbs",
   "category.other": "Other",
   "unit.pcs": "pcs",
   "unit.rolls": {
@@ -351,5 +358,6 @@
   "agenda.training": "Training until {end}",
   "agenda.fastStart": "Fast starts",
   "agenda.fastEnd": "Fast ends",
-  "diet.alternative": "Replacement for the ready-made meal"
+  "diet.alternative": "Replacement for the ready-made meal",
+  "diet.alternativeMeal": "or"
 }

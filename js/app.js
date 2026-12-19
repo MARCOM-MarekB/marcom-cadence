@@ -59,7 +59,10 @@ const checkedShoppingItems = new Set();
 let hideCheckedShoppingItems = false;
 
 /** Whether the shopping list counts the replacement ingredients instead of ready-made meals. */
-let useAlternatives = false;
+let useReplacements = false;
+
+/** Keys of planned meals that the shopping list counts as their alternative meal. */
+const chosenAlternatives = new Set();
 
 /** Whether empty hours are listed one by one instead of being collapsed. */
 let showAllHours = readShowAllHours();
@@ -349,16 +352,15 @@ function createAgendaEvent(time, className, ...content) {
 }
 
 /**
- * Creates one meal with an expandable recipe.
- * @param {{time: number, mealId: string, sweet: boolean}} meal The planned meal.
- * @param {number} dayIndex Day of the week, where 0 is Monday.
- * @returns {HTMLDivElement} The agenda event.
+ * Creates the expandable recipe of one meal.
+ * @param {object} values The meal with values, ingredients and recipe.
+ * @returns {HTMLDetailsElement} The recipe, closed.
  */
-function createMealItem(meal, dayIndex) {
-  const values = getMeal(meal.mealId);
+function createMealDetails(values) {
   const formatIngredients = (list) => list.map(({ ingredientId, amount }) =>
     `${localize(getIngredient(ingredientId).name)}: ${formatAmount(ingredientId, amount)}`);
-  const ingredients = formatIngredients(values.ingredients);
+  const spices = (values.seasonings ?? []).map((id) => localize(getIngredient(id).name)).join(", ");
+  const extras = [spices, values.seasoning ? localize(values.seasoning) : ""].filter(Boolean);
 
   const summary = document.createElement("summary");
   summary.append(
@@ -370,7 +372,7 @@ function createMealItem(meal, dayIndex) {
   details.append(
     summary,
     createElement("p", "meal-macros", formatMacros(values)),
-    createRecipeSection("diet.ingredients", "ul", values.seasoning ? [...ingredients, localize(values.seasoning)] : ingredients),
+    createRecipeSection("diet.ingredients", "ul", [...formatIngredients(values.ingredients), ...extras]),
   );
   if (values.steps.length > 0) {
     details.append(createRecipeSection("diet.steps", "ol", values.steps.map(localize)));
@@ -384,8 +386,26 @@ function createMealItem(meal, dayIndex) {
     ));
   }
 
-  const sweet = t("diet.sweet", { kcal: String(getTreat().kcal) });
-  const content = meal.sweet ? [details, createElement("span", "meal-sweet", sweet)] : [details];
+  return details;
+}
+
+/**
+ * Creates one meal with an expandable recipe, and its alternative meal when it has one.
+ * @param {{time: number, mealId: string, alternativeMealId: string | null, sweet: boolean}} meal The planned meal.
+ * @param {number} dayIndex Day of the week, where 0 is Monday.
+ * @returns {HTMLDivElement} The agenda event.
+ */
+function createMealItem(meal, dayIndex) {
+  const content = [createMealDetails(getMeal(meal.mealId))];
+  if (meal.alternativeMealId) {
+    content.push(
+      createElement("span", "meal-or", t("diet.alternativeMeal")),
+      createMealDetails(getMeal(meal.alternativeMealId)),
+    );
+  }
+  if (meal.sweet) {
+    content.push(createElement("span", "meal-sweet", t("diet.sweet", { kcal: String(getTreat().kcal) })));
+  }
   const item = createAgendaEvent(meal.time, "meal-item", ...content);
   item.dataset.position = String(dayIndex * 24 + meal.time);
   return item;
@@ -624,9 +644,32 @@ function renderShoppingOptions() {
     createShoppingOption(t("shopping.basketHide"), hideCheckedShoppingItems, () => { hideCheckedShoppingItems = true; }),
   );
   document.getElementById("shopping-ready-made").replaceChildren(
-    createShoppingOption(t("shopping.readyMadeBuy"), !useAlternatives, () => { useAlternatives = false; }),
-    createShoppingOption(t("shopping.readyMadeReplace"), useAlternatives, () => { useAlternatives = true; }),
+    createShoppingOption(t("shopping.readyMadeBuy"), !useReplacements, () => { useReplacements = false; }),
+    createShoppingOption(t("shopping.readyMadeReplace"), useReplacements, () => { useReplacements = true; }),
   );
+}
+
+/**
+ * Renders the choice between the planned meal and its alternative for every such meal in the shopping period.
+ * @param {Array<{key: string, day: number, time: number, mealId: string, alternativeMealId: string}>} alternatives
+ * The planned meals that have an alternative meal.
+ */
+function renderShoppingAlternatives(alternatives) {
+  document.getElementById("shopping-alternatives").hidden = alternatives.length === 0;
+  document.getElementById("shopping-alternatives-list").replaceChildren(...alternatives.map((slot) => {
+    const options = createElement("div", "shopping-days");
+    options.append(
+      createShoppingOption(localize(getMeal(slot.mealId).name), !chosenAlternatives.has(slot.key), () => {
+        chosenAlternatives.delete(slot.key);
+      }),
+      createShoppingOption(localize(getMeal(slot.alternativeMealId).name), chosenAlternatives.has(slot.key), () => {
+        chosenAlternatives.add(slot.key);
+      }),
+    );
+    const row = createElement("div", "shopping-alternative");
+    row.append(createElement("p", "shopping-alternative-time", `${t("days")[slot.day]} ${formatClock(slot.time)}`), options);
+    return row;
+  }));
 }
 
 /**
@@ -646,16 +689,21 @@ function sortShoppingItems(items) {
 /**
  * Arranges shopping list amounts for the selected layout and order.
  * @param {Record<string, number>} amounts Total amount of each ingredient.
+ * @param {string[]} unmeasured Ids of spices and herbs that are listed without an amount.
  * @returns {Array<{category: string | null, items: Array<{id: string, name: string, amount: string}>}>}
  * One group per category with items, or a single group without a category in the flat layout.
  */
-function groupShoppingItems(amounts) {
+function groupShoppingItems(amounts, unmeasured) {
   const createItems = (ids) => sortShoppingItems(
-    ids.map((id) => ({ id, name: localize(getIngredient(id).name), amount: formatAmount(id, amounts[id]) })),
+    ids.map((id) => ({
+      id,
+      name: localize(getIngredient(id).name),
+      amount: amounts[id] ? formatAmount(id, amounts[id]) : "",
+    })),
   );
   const ids = getIngredients()
     .map((ingredient) => ingredient.id)
-    .filter((id) => amounts[id] && !(hideCheckedShoppingItems && checkedShoppingItems.has(id)));
+    .filter((id) => (amounts[id] || unmeasured.includes(id)) && !(hideCheckedShoppingItems && checkedShoppingItems.has(id)));
 
   const groups = shoppingLayout === "flat"
     ? [{ category: null, items: createItems(ids) }]
@@ -700,8 +748,13 @@ function createShoppingItem(item) {
 /** Renders the shopping list for the selected number of days, starting now. */
 function renderShoppingList() {
   const position = weekPosition(new Date());
-  const { mealCount, amounts } = getShoppingList(position, shoppingDays, useAlternatives);
-  const groups = groupShoppingItems(amounts);
+  const { mealCount, amounts, unmeasured, alternatives } = getShoppingList(
+    position,
+    shoppingDays,
+    { useReplacements, chosenAlternatives },
+  );
+  const groups = groupShoppingItems(amounts, unmeasured);
+  renderShoppingAlternatives(alternatives);
 
   document.getElementById("shopping-summary").textContent = t("shopping.summary", {
     from: formatPosition(position),
@@ -709,7 +762,7 @@ function renderShoppingList() {
     meals: String(mealCount),
   });
 
-  const products = Object.keys(amounts);
+  const products = [...Object.keys(amounts), ...unmeasured];
   const inBasket = products.filter((id) => checkedShoppingItems.has(id)).length;
   document.getElementById("shopping-basket").textContent = products.length > 0 && groups.length === 0
     ? t("shopping.basketDone")
@@ -747,11 +800,15 @@ function setAllShoppingItems(checked) {
 
 /** Copies the shopping list as plain text. */
 async function copyShoppingList() {
-  const { amounts } = getShoppingList(weekPosition(new Date()), shoppingDays, useAlternatives);
-  const text = groupShoppingItems(amounts)
+  const { amounts, unmeasured } = getShoppingList(
+    weekPosition(new Date()),
+    shoppingDays,
+    { useReplacements, chosenAlternatives },
+  );
+  const text = groupShoppingItems(amounts, unmeasured)
     .map((group) => [
       ...(group.category ? [t(`category.${group.category}`)] : []),
-      ...group.items.map((item) => `- ${item.name}: ${item.amount}`),
+      ...group.items.map((item) => (item.amount ? `- ${item.name}: ${item.amount}` : `- ${item.name}`)),
     ].join("\n"))
     .join("\n\n");
 
