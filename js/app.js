@@ -3,7 +3,9 @@ import {
   getDayMeals,
   getDayTotals,
   getIngredient,
+  forecastWeightChange,
   getIngredients,
+  getMaintenanceKcal,
   getMeal,
   getNextMeal,
   getShoppingList,
@@ -11,6 +13,7 @@ import {
   getWeekTotals,
 } from "./diet.js";
 import { ensureSignedIn, initSignOut } from "./auth-view.js";
+import { hideLoadingScreen } from "./loading.js";
 import { applyTranslations, getLanguage, initI18n, localize, setLanguage, t } from "./i18n.js";
 import { initDietTransfer, loadDiet, renderDietSource } from "./diet-view.js";
 import { initDietEditor, openDietEditor, renderDietEditor } from "./diet-editor-view.js";
@@ -18,7 +21,7 @@ import { initExercises, loadExercises, onExercisesChanged, renderExercises } fro
 import { initMeasurements, renderMeasurements } from "./measurements-view.js";
 import { initSetTimer, renderSetTimer } from "./set-timer-view.js";
 import { initTrainingSchedule, loadTrainingSchedule, renderTrainingSchedule } from "./training-schedule-view.js";
-import { initTrainingTabs } from "./training-tabs.js";
+import { initTabs } from "./tabs.js";
 import { initTrainingTransfer } from "./training-transfer-view.js";
 import { initMaxes, loadMaxes, onMaxesChanged, refreshMaxes, renderMaxes } from "./maxes-view.js";
 import { initWorkouts, loadWorkouts, onWorkoutSaved, renderWorkouts } from "./workouts-view.js";
@@ -300,6 +303,28 @@ function createWeekTimeline() {
   timeline.setAttribute("aria-hidden", "true");
   timeline.append(labels, track, legend);
   return timeline;
+}
+
+/**
+ * Describes the forecast change of body mass.
+ * @param {number} weekKcal Energy of the whole week.
+ * @param {number} maintenanceKcal Energy used in a day, 0 when it is not set.
+ * @returns {string} The translated forecast, or a hint to set the daily energy use.
+ */
+function formatForecast(weekKcal, maintenanceKcal) {
+  const forecast = forecastWeightChange(weekKcal, maintenanceKcal);
+  if (!forecast) {
+    return t("diet.forecastMissing");
+  }
+  const format = (kilograms, digits) => kilograms.toLocaleString(document.documentElement.lang, {
+    maximumFractionDigits: digits,
+    signDisplay: "exceptZero",
+  });
+  return t("diet.forecast", {
+    perWeek: format(forecast.perWeek, 2),
+    fourWeeks: format(forecast.inFourWeeks, 1),
+    kcal: String(maintenanceKcal),
+  });
 }
 
 /**
@@ -830,6 +855,7 @@ function renderContent() {
   renderPeriods();
   renderDietDay();
   document.getElementById("diet-week-total").textContent = t("diet.weekTotal", { macros: formatMacros(getWeekTotals()) });
+  document.getElementById("diet-forecast").textContent = formatForecast(getWeekTotals().kcal, getMaintenanceKcal());
   renderedTodayIndex = null;
 }
 
@@ -1019,7 +1045,11 @@ await initI18n();
 applyTranslations();
 await ensureSignedIn();
 initSignOut();
-await loadDiet();
+try {
+  await loadDiet();
+} finally {
+  hideLoadingScreen();
+}
 initDietTransfer(() => {
   checkedShoppingItems.clear();
   renderContent();
@@ -1032,7 +1062,8 @@ document.getElementById("diet-edit").addEventListener("click", () => {
 });
 initMeasurements();
 initSetTimer();
-initTrainingTabs();
+initTabs("training", "timer");
+initTabs("measurements", "entries");
 initTrainingSchedule(() => {
   renderContent();
   renderNow();

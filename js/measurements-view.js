@@ -1,7 +1,7 @@
-import { t } from "./i18n.js";
 import { MEASURES, deleteEntry, fetchEntries, getSummary, importLegacyEntries, saveValues } from "./measurements.js";
-
-const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+import { createSvgElement, formatNumber, measureName } from "./measure-ui.js";
+import { initMeasurementChart, renderMeasurementChart } from "./measurement-chart-view.js";
+import { t } from "./i18n.js";
 const LABEL_LEFT_X = 4;
 const LABEL_RIGHT_X = 356;
 const LINE_LEFT_X = 62;
@@ -40,46 +40,11 @@ function createElement(tag, className, text = "") {
 }
 
 /**
- * Creates an SVG element.
- * @param {string} tag Element name.
- * @param {Record<string, string | number>} attributes Element attributes.
- * @param {string} [text] Element text.
- * @returns {SVGElement} The new element.
- */
-function createSvgElement(tag, attributes, text = "") {
-  const element = document.createElementNS(SVG_NAMESPACE, tag);
-  for (const [name, value] of Object.entries(attributes)) {
-    element.setAttribute(name, String(value));
-  }
-  element.textContent = text;
-  return element;
-}
-
-/**
- * Formats a number for the current language.
- * @param {number} value The number.
- * @returns {string} The formatted number.
- */
-function formatNumber(value) {
-  return value.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 1 });
-}
-
-/**
  * Formats a number with two digits.
  * @param {number} value The number.
  * @returns {string} The padded number.
  */
 const pad = (value) => String(value).padStart(2, "0");
-
-/**
- * Gives the display name of a measurement, with its side for limbs measured on both sides.
- * @param {{part: string, side?: string}} measure The measurement.
- * @returns {string} The name.
- */
-function measureName(measure) {
-  const part = t(`measure.${measure.part}`);
-  return measure.side ? `${part} ${t(`measure.side.${measure.side}`)}` : part;
-}
 
 /** Moves the cursor to the field of a measurement. */
 function focusField(key) {
@@ -211,6 +176,7 @@ export function renderMeasurements() {
   renderFields(entries);
   renderChanges(entries);
   renderHistory(entries);
+  renderMeasurementChart(entries);
   document.getElementById("measure-empty").hidden = entries.length > 0;
 }
 
@@ -284,5 +250,6 @@ export function initMeasurements() {
   document.getElementById("measure-date").value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   document.getElementById("measure-time").value = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
   document.getElementById("measure-form").addEventListener("submit", saveForm);
+  initMeasurementChart();
   loadInitialMeasurements();
 }

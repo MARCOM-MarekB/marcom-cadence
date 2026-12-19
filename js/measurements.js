@@ -131,6 +131,27 @@ export async function importLegacyEntries() {
 }
 
 /**
+ * Builds the file with the whole measurement history, for the user to give to an AI or keep.
+ * The file explains itself, so it can be read without this app.
+ * @param {Array<{date: string, time?: string, values: Record<string, number>}>} entries Entries in time order.
+ * @param {Date} [exportedAt] Moment of the export.
+ * @returns {Record<string, *>} The file content.
+ */
+export function createExport(entries, exportedAt = new Date()) {
+  return {
+    format: "marcom-cadence/measurements",
+    version: 1,
+    exportedAt: exportedAt.toISOString(),
+    note: "Body measurements of one person, oldest first. Weight is in kg and every other value in cm. "
+      + "Limbs are measured on both sides, the key ends with Left or Right. "
+      + "date is YYYY-MM-DD and time is HH:MM in the person's local time; time is missing for entries saved without it. "
+      + "An entry holds only the values that were measured at that moment.",
+    measures: MEASURES.map(({ key, unit }) => ({ key, unit })),
+    entries: entries.map(({ date, time, values }) => ({ date, ...(time ? { time } : {}), values })),
+  };
+}
+
+/**
  * Summarises one measurement across all entries.
  * @param {Array<{values: Record<string, number>}>} entries Entries in time order.
  * @param {string} key Measurement key.

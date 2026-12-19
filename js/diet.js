@@ -14,6 +14,9 @@ export const DIET_FORMAT = "marcom-cadence/diet";
 /** Version of the diet file shape. */
 export const DIET_VERSION = 1;
 
+/** Energy of one kilogram of body mass lost or gained, the rule of thumb behind the weight forecast. */
+const KCAL_PER_KG = 7700;
+
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /**
@@ -26,6 +29,7 @@ let diet = {
   ingredientById: new Map(),
   mealById: new Map(),
   treat: { kcal: 0, protein: 0, carbs: 0, fat: 0 },
+  maintenanceKcal: 0,
   days: Array.from({ length: 7 }, () => ({ meals: [] })),
 };
 
@@ -136,7 +140,15 @@ export function cleanDiet(content) {
     };
   });
 
-  return { name: toLocalized(content?.name), treat: toMacros(content?.treat), ingredients, meals, fasts, days };
+  return {
+    name: toLocalized(content?.name),
+    treat: toMacros(content?.treat),
+    maintenanceKcal: toAmount(content?.maintenanceKcal),
+    ingredients,
+    meals,
+    fasts,
+    days,
+  };
 }
 
 /**
@@ -166,6 +178,7 @@ export function setDiet(content) {
     ingredientById: new Map(content.ingredients.map((ingredient) => [ingredient.id, ingredient])),
     mealById: new Map(content.meals.map((meal) => [meal.id, meal])),
     treat: content.treat,
+    maintenanceKcal: content.maintenanceKcal,
     days: content.days.map((day) => ({
       meals: day.meals.map((meal) => ({
         time: timeToHours(meal.time),
@@ -279,6 +292,29 @@ export function getNextMeal(position) {
     const nextHours = hoursUntil(position, next.position) || Infinity;
     return hours < nextHours ? meal : next;
   });
+}
+
+/**
+ * Returns the daily energy use the weight forecast is based on.
+ * @returns {number} Kilocalories a day, or 0 when it is not set.
+ */
+export function getMaintenanceKcal() {
+  return diet.maintenanceKcal;
+}
+
+/**
+ * Forecasts the change of body mass from the energy eaten in a week and the daily energy use.
+ * @param {number} weekKcal Energy of the whole week.
+ * @param {number} maintenanceKcal Energy used in a day.
+ * @returns {{perWeek: number, inFourWeeks: number} | null} The change in kilograms, negative for losing mass,
+ * or null when the daily energy use is not set.
+ */
+export function forecastWeightChange(weekKcal, maintenanceKcal) {
+  if (!(maintenanceKcal > 0)) {
+    return null;
+  }
+  const perWeek = (weekKcal - maintenanceKcal * 7) / KCAL_PER_KG;
+  return { perWeek, inFourWeeks: perWeek * 4 };
 }
 
 /**

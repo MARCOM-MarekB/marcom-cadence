@@ -1,3 +1,4 @@
+import { hideLoadingScreen, showLoadingScreen } from "./loading.js";
 import { t } from "./i18n.js";
 import { supabase } from "./supabase.js";
 
@@ -12,10 +13,12 @@ export async function ensureSignedIn() {
 
   if (!data.session) {
     initPasswordToggle();
+    hideLoadingScreen();
     login.hidden = false;
     document.getElementById("login-email").focus();
     await waitForSignIn();
     login.hidden = true;
+    showLoadingScreen();
   }
   app.hidden = false;
 }

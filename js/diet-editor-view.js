@@ -1,4 +1,4 @@
-import { CATEGORIES, UNITS, cleanDiet, validateDiet } from "./diet.js";
+import { CATEGORIES, UNITS, cleanDiet, forecastWeightChange, validateDiet } from "./diet.js";
 import { HOURS_PER_WEEK, hoursUntil } from "./schedule.js";
 import { LANGUAGES, localize, t } from "./i18n.js";
 import { getCurrentDiet, saveAndApplyDiet } from "./diet-view.js";
@@ -319,21 +319,51 @@ function createTitle(key) {
 }
 
 /**
- * Creates the General tab: diet name, sweet treat and week totals.
+ * Describes the weight forecast of the draft.
+ * @returns {string} The translated forecast, or a hint to set the daily energy use.
+ */
+function formatForecast() {
+  const forecast = forecastWeightChange(weekTotals().kcal, draft.maintenanceKcal);
+  if (!forecast) {
+    return t("diet.forecastMissing");
+  }
+  const format = (kilograms, digits) => kilograms.toLocaleString(document.documentElement.lang, {
+    maximumFractionDigits: digits,
+    signDisplay: "exceptZero",
+  });
+  return t("diet.forecast", {
+    perWeek: format(forecast.perWeek, 2),
+    fourWeeks: format(forecast.inFourWeeks, 1),
+    kcal: String(draft.maintenanceKcal),
+  });
+}
+
+/**
+ * Creates the General tab: diet name, sweet treat, daily energy use and week totals.
  * @returns {HTMLElement[]} The tab content.
  */
 function createGeneralTab() {
-  const totals = createElement("p", "empty", t("diet.weekTotal", { macros: formatMacros(weekTotals()) }));
-  const treat = createElement("div", "set-row");
-  treat.append(...MACROS.map((key) => createField(`dietEditor.${key}`, createNumberInput(draft.treat, key, () => {
+  const totals = createElement("p", "empty");
+  const forecast = createElement("p", "empty");
+  const refresh = () => {
     totals.textContent = t("diet.weekTotal", { macros: formatMacros(weekTotals()) });
-  }))));
+    forecast.textContent = formatForecast();
+  };
+  refresh();
+
+  const treat = createElement("div", "set-row");
+  treat.append(...MACROS.map((key) => createField(`dietEditor.${key}`, createNumberInput(draft.treat, key, refresh))));
+  const maintenance = createElement("div", "set-row");
+  maintenance.append(createField("dietEditor.maintenance", createNumberInput(draft, "maintenanceKcal", refresh)));
 
   return [
     createField("dietEditor.name", createLocalizedInputs(draft, "name", { labelKey: "dietEditor.name" }), "editor-wide"),
     createTitle("dietEditor.treat"),
     treat,
+    createElement("p", "empty", t("dietEditor.maintenanceHint")),
+    maintenance,
     totals,
+    forecast,
   ];
 }
 

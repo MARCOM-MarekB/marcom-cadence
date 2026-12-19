@@ -11,6 +11,15 @@
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
+  <div class="loading-screen" id="loading-screen" role="status">
+    <span class="spinner" aria-hidden="true"></span>
+    <span data-i18n="loading.data"></span>
+  </div>
+  <div class="busy" id="busy" role="status" hidden>
+    <span class="spinner" aria-hidden="true"></span>
+    <span class="busy-text"></span>
+  </div>
+
   <main class="login" id="login" hidden>
     <form class="measure-form login-form" id="login-form">
       <h1 class="login-title"><img class="brand-icon" src="favicon.svg" alt="">Cadence</h1>
@@ -135,6 +144,7 @@
         <h2 data-i18n="diet.title"></h2>
         <div class="diet-summary">
           <p id="diet-week-total"></p>
+          <p id="diet-forecast"></p>
           <p class="empty" data-i18n="diet.estimate"></p>
         </div>
         <div class="diet-day-picker" id="diet-day-picker"></div>
@@ -382,6 +392,12 @@
 
       <section class="view" data-view="measurements" hidden>
         <h2 data-i18n="measurements.title"></h2>
+        <div class="tabs" data-i18n-aria-label="measurements.tabsLabel">
+          <button class="control" type="button" data-measurements-tab="entries" data-i18n="measurements.tab.entries"></button>
+          <button class="control" type="button" data-measurements-tab="chart" data-i18n="measurements.tab.chart"></button>
+        </div>
+
+        <div class="tab-panel" data-measurements-panel="entries">
         <div class="measure-layout">
           <svg class="figure" viewBox="0 0 360 450" role="group" data-i18n-aria-label="measurements.figureLabel">
             <image href="img/figure.png" x="67.5" y="0" width="225" height="450" aria-hidden="true"/>
@@ -411,6 +427,26 @@
         <h3 data-i18n="measurements.history"></h3>
         <p class="empty" id="measure-empty" data-i18n="measurements.empty"></p>
         <ul class="measure-history" id="measure-history"></ul>
+        </div>
+
+        <div class="tab-panel" data-measurements-panel="chart">
+          <p class="empty" id="chart-empty" data-i18n="measurements.empty"></p>
+          <div class="chart-controls">
+            <p class="timer-label" data-i18n="chart.measures"></p>
+            <div class="chart-options" id="chart-measures"></div>
+            <p class="timer-label" data-i18n="chart.range"></p>
+            <div class="chart-options" id="chart-range"></div>
+          </div>
+          <p class="empty" id="chart-nothing-selected" data-i18n="chart.nothingSelected" hidden></p>
+          <div class="chart-panels" id="chart-panels"></div>
+          <div class="chart-actions">
+            <button class="control" id="chart-table-toggle" type="button" aria-pressed="false"></button>
+            <button class="control" id="chart-copy" type="button" data-i18n="chart.copyForAi"></button>
+            <button class="control" id="chart-download" type="button" data-i18n="chart.download"></button>
+          </div>
+          <p class="empty" data-i18n="chart.aiHint"></p>
+          <div class="chart-table-wrap" id="chart-table" hidden></div>
+        </div>
       </section>
     </main>
   </div>
